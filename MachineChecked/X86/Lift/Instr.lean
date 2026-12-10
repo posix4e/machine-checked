@@ -9,11 +9,12 @@
   (`Loc`, `Src`): what `Lift.lean` gives a meaning to. `decode` reads one from bytes.
 
   * **What is decoded** is the one-byte and `0F` two-byte opcodes of those instructions, with
-    the prefixes `66` (16-bit operands), `F3` (on the string instructions, and where it
-    makes another instruction: `tzcnt`, `lzcnt`, `pause`), REX, and the segment prefixes
-    that 64-bit mode ignores (`2E`, `36`, `3E`, `26`).
-  * **What is not** gives `none`, and the lift gives up there: every other prefix (`lock`,
-    `F2`, `67`, `fs`, `gs`), VEX and EVEX, the x87, MMX and SSE opcodes, the instructions
+    the prefixes `66` (16-bit operands), `F0` (`lock`, on the read-modify-write memory
+    instructions that take it, under the single-threaded lift), `F3` (on the string
+    instructions, and where it makes another instruction: `tzcnt`, `lzcnt`, `pause`), REX, and
+    the segment prefixes that 64-bit mode ignores (`2E`, `36`, `3E`, `26`).
+  * **What is not** gives `none`, and the lift gives up there: every other prefix (`F2`,
+    `67`, `fs`, `gs`), VEX and EVEX, the x87, MMX and SSE opcodes, the instructions
     for the system, far control transfers, and the forms noted at their cases.
   * **An address relative to the instruction pointer** is decoded to the address it names:
     `decode` is given where the instruction is.
@@ -169,6 +170,8 @@ def simm (n : Nat) : D (BitVec 64) := do
 structure Pre where
   /-- `66`: operands of 16 bits. -/
   small : Bool := false
+  /-- `F0`: atomic read-modify-write of memory. -/
+  lock : Bool := false
   /-- `F3`. -/
   rep : Bool := false
   /-- The low four bits of a REX prefix: `W`, `R`, `X`, `B`. -/
@@ -189,6 +192,7 @@ def prefixes : Nat → Pre → D Pre
   | fuel + 1, p => do
     let b ← peek
     if b == 0x66 then let _ ← byte; prefixes fuel { p with small := true }
+    else if b == 0xF0 then let _ ← byte; prefixes fuel { p with lock := true }
     else if b == 0xF3 then let _ ← byte; prefixes fuel { p with rep := true }
     else if b == 0x2E || b == 0x36 || b == 0x3E || b == 0x26 then let _ ← byte; prefixes fuel p
     else if 0x40 ≤ b && b < 0x50 then let _ ← byte; return { p with rex := some (b &&& 15) }
@@ -435,11 +439,20 @@ def repOk : Instr → Bool
   | .movs .. | .stos .. | .scan .tzcnt .. | .scan .lzcnt .. | .nop | .ret => true
   | _ => false
 
+/-- Whether `F0` (`lock`) is legal on an instruction: read-modify-write of memory only. -/
+def lockOk : Instr → Bool
+  | .alu op _ (.mem _) _ => op != .cmp
+  | .unary _ _ (.mem _) => true
+  | .bit op _ (.mem _) _ => op != .bt
+  | .xchg _ (.mem _) _ => true
+  | _ => false
+
 /-- An instruction with its prefixes. -/
 def instr (next : BitVec 64) : D Instr := do
   let p ← prefixes 14 {}
   let i ← one p next
   if p.rep && !repOk i then failure
+  if p.lock && !lockOk i then failure
   return i
 
 end Decode

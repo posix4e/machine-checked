@@ -95,3 +95,7 @@ root = "Tools.Infer"
 [[lean_exe]]
 name = "decompile"
 root = "Tools.Decompile"
+
+[[lean_exe]]
+name = "x86-diff"
+root = "Tools.Test.X86Diff"

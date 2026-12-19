@@ -40,7 +40,8 @@ import MachineChecked.ARM.Arm64
 import MachineChecked.ARM.Lift.Lift
 import MachineChecked.ARM.Lift.Table
 import MachineChecked.ARM.Bare
-import MachineChecked.X86.Kraken
+import MachineChecked.X86.X86Model
+import MachineChecked.X86.BareMachine
 import MachineChecked.X86.Lift.Instr
 import MachineChecked.X86.Lift.Lift
 import MachineChecked.X86.Lift.Table

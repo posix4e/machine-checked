@@ -28,12 +28,12 @@ name = "riscv-zkvm"
 git = "https://github.com/Verified-zkEVM/riscv-zkvm"
 rev = "d81a91030371d1b66ad1a5ff5d348077d3690d6a"
 
-# x86-64: Kraken's x64 semantics. Only `Kraken.X64.Semantics` and its closure are imported
-# (`MachineChecked/X86/Kraken.lean`), not its examples and tests.
+# x86-64: Anthropic Rattle's formal x86-64 model (`x86-model/x86/lean`, Apache-2.0).
+# Replaces Kraken so x86-64 programs are bytes (eliminating the assembler/linker from
+# layer -1's TCB), matching RISC-V and AArch64 (`MachineChecked/X86/X86Model.lean`).
 [[require]]
-name = "Kraken"
-git = "https://github.com/AeneasVerif/kraken"
-rev = "ebd10ebd800f61d1c7170e06b1eaea2bd9cdea66"
+name = "x86"
+path = "vendor/x86"
 
 # AArch64: the trusted package `arm64` of DeepMind's arm64-semantics, which lives in a
 # subdirectory of google-deepmind/code-verification. Only that package is required, not

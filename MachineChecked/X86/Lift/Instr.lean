@@ -401,7 +401,9 @@ def one (p : Pre) (next : BitVec 64) : D Instr := do
     if m.ext != 0 then failure
     let i ← if b == 0xC6 then simm 1 else immz sz
     return .mov s (m.loc p s) (.imm i)
-  else if b == 0xC9 then return .leave
+  else if b == 0xC9 then
+    if p.small && !p.w then failure
+    return .leave
   else if b == 0xCC then return .int3
   else if b == 0xE8 || b == 0xE9 then
     if p.small then failure
@@ -449,7 +451,7 @@ def lockOk : Instr → Bool
 
 /-- An instruction with its prefixes. -/
 def instr (next : BitVec 64) : D Instr := do
-  let p ← prefixes 14 {}
+  let p ← prefixes 15 {}
   let i ← one p next
   if p.rep && !repOk i then failure
   if p.lock && !lockOk i then failure
